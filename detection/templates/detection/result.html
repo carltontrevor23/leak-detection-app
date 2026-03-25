@@ -1,0 +1,70 @@
+<!-- detection/templates/detection/result.html -->
+{% extends 'detection/base.html' %}
+{% block title %}Detection Results{% endblock %}
+ 
+{% block content %}
+<h2 class="mb-4">Detection Results</h2>
+ 
+<div class="row g-4">
+  <!-- Annotated image -->
+  <div class="col-md-7">
+    <div class="card p-3">
+      <h5 class="mb-3">Annotated Image</h5>
+      {% if inspection.result_image %}
+        <img src="{{ inspection.result_image.url }}"
+             class="img-fluid rounded" alt="Detection result">
+      {% else %}
+        <img src="{{ inspection.uploaded_image.url }}"
+             class="img-fluid rounded" alt="Uploaded image">
+      {% endif %}
+    </div>
+  </div>
+ 
+  <!-- Detection details -->
+  <div class="col-md-5">
+    <div class="card p-3 mb-3">
+      <h5>Summary</h5>
+      <p>File: <strong>{{ inspection.original_filename }}</strong></p>
+      <p>Detections found:
+        <span class="badge {% if inspection.detection_count %}
+              badge-leak{% else %}badge-safe{% endif %}">
+          {{ inspection.detection_count }}
+        </span>
+      </p>
+      <p class="text-muted small">{{ inspection.created_at }}</p>
+    </div>
+ 
+    {% if inspection.detections_json %}
+    <div class="card p-3">
+      <h5>Detected Objects</h5>
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Label</th><th>Confidence</th></tr>
+        </thead>
+        <tbody>
+          {% for det in inspection.detections_json %}
+          <tr>
+            <td>{{ det.label }}</td>
+            <td>
+              <div class="progress" style="height:16px">
+                <div class="progress-bar bg-danger"
+                     style="width:{{ det.confidence|floatformat:0 }}%">
+                  {{ det.confidence }}
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="alert alert-success">No leaks detected!</div>
+    {% endif %}
+ 
+    <a href="{% url 'detection:upload' %}" class="btn btn-outline-primary mt-3">
+      Analyse Another Image
+    </a>
+  </div>
+</div>
+{% endblock %}

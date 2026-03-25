@@ -1,0 +1,211 @@
+{% extends 'detection/base.html' %}
+{% block title %}Sensor Analysis – PipeGuard{% endblock %}
+{% block page_title %}Sensor Data Analysis (Transformer){% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-9 col-xl-8">
+
+    <!-- Header -->
+    <div class="section-header mb-4">
+      <div style="width:44px; height:44px; background:#fff7ed; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#d35400; font-size:1.3rem;">
+        <i class="bi bi-graph-up"></i>
+      </div>
+      <div>
+        <h4>Sensor Data Entry</h4>
+        <div class="section-sub">Submit pipeline sensor readings for Transformer-based anomaly detection</div>
+      </div>
+    </div>
+
+    <!-- Integration status banner -->
+    <div class="alert d-flex gap-3 mb-4" style="background:#fef9c3; color:#854d0e; border-radius:10px;">
+      <i class="bi bi-hourglass-split" style="font-size:1.3rem; flex-shrink:0; margin-top:2px;"></i>
+      <div>
+        <strong>Transformer Model Integration In Progress</strong><br>
+        <span style="font-size:.85rem;">
+          Your team is currently developing the Transformer model for tabular sensor data.
+          You can submit readings now — they will be stored in the database and analysed once the model is deployed.
+          Results will appear on the result page with a <em>"PENDING"</em> status until then.
+        </span>
+      </div>
+    </div>
+
+    <!-- Form card -->
+    <form method="post" id="sensorForm">
+      {% csrf_token %}
+
+      <!-- Section 1: Asset identification -->
+      <div class="card mb-3">
+        <div class="card-header-pg">
+          <div class="card-icon" style="background:#eff6ff; color:#1a5276;"><i class="bi bi-tag"></i></div>
+          <div>
+            <h6>Asset Identification</h6>
+            <div style="font-size:.75rem; color:#9ca3af;">Pipeline / sensor location metadata</div>
+          </div>
+        </div>
+        <div style="padding:20px;">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.pipeline_id.label }} <span style="color:#dc3545;">*</span></label>
+              {{ form.pipeline_id }}
+              <div class="form-text">{{ form.pipeline_id.help_text }}</div>
+              {% if form.pipeline_id.errors %}<div class="text-danger" style="font-size:.82rem;">{{ form.pipeline_id.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.reading_timestamp.label }} <span style="color:#dc3545;">*</span></label>
+              {{ form.reading_timestamp }}
+              {% if form.reading_timestamp.errors %}<div class="text-danger" style="font-size:.82rem;">{{ form.reading_timestamp.errors }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label class="form-label">{{ form.sensor_location.label }}</label>
+              {{ form.sensor_location }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Primary sensor readings (required) -->
+      <div class="card mb-3">
+        <div class="card-header-pg">
+          <div class="card-icon" style="background:#f0fdf4; color:#166534;"><i class="bi bi-thermometer-half"></i></div>
+          <div>
+            <h6>Primary Sensor Readings</h6>
+            <div style="font-size:.75rem; color:#9ca3af;">Required fields – core pipeline parameters</div>
+          </div>
+          <span class="badge ms-auto" style="background:#f0f2f5; color:#374151; font-size:.72rem;">Required</span>
+        </div>
+        <div style="padding:20px;">
+          <div class="row g-3">
+
+            <div class="col-md-6">
+              <label class="form-label">{{ form.pressure_bar.label }} <span style="color:#dc3545;">*</span></label>
+              <div class="input-group">
+                {{ form.pressure_bar }}
+                <span class="input-group-text" style="font-size:.82rem; color:#6b7280;">bar</span>
+              </div>
+              <div class="form-text">{{ form.pressure_bar.help_text }}</div>
+              {% if form.pressure_bar.errors %}<div class="text-danger" style="font-size:.82rem;">{{ form.pressure_bar.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">{{ form.flow_rate_m3h.label }} <span style="color:#dc3545;">*</span></label>
+              <div class="input-group">
+                {{ form.flow_rate_m3h }}
+                <span class="input-group-text" style="font-size:.82rem; color:#6b7280;">m³/h</span>
+              </div>
+              <div class="form-text">{{ form.flow_rate_m3h.help_text }}</div>
+              {% if form.flow_rate_m3h.errors %}<div class="text-danger" style="font-size:.82rem;">{{ form.flow_rate_m3h.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">{{ form.temperature_c.label }} <span style="color:#dc3545;">*</span></label>
+              <div class="input-group">
+                {{ form.temperature_c }}
+                <span class="input-group-text" style="font-size:.82rem; color:#6b7280;">°C</span>
+              </div>
+              {% if form.temperature_c.errors %}<div class="text-danger" style="font-size:.82rem;">{{ form.temperature_c.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">{{ form.vibration_mm_s.label }} <span style="color:#dc3545;">*</span></label>
+              <div class="input-group">
+                {{ form.vibration_mm_s }}
+                <span class="input-group-text" style="font-size:.82rem; color:#6b7280;">mm/s</span>
+              </div>
+              <div class="form-text">{{ form.vibration_mm_s.help_text }}</div>
+              {% if form.vibration_mm_s.errors %}<div class="text-danger" style="font-size:.82rem;">{{ form.vibration_mm_s.errors }}</div>{% endif %}
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Optional sensors -->
+      <div class="card mb-4">
+        <div class="card-header-pg" style="cursor:pointer;" data-bs-toggle="collapse" data-bs-target="#optionalSensors">
+          <div class="card-icon" style="background:#f8f9fb; color:#6b7280;"><i class="bi bi-plus-circle"></i></div>
+          <div>
+            <h6>Optional Sensor Readings</h6>
+            <div style="font-size:.75rem; color:#9ca3af;">Expand to add acoustic & moisture data</div>
+          </div>
+          <i class="bi bi-chevron-down ms-auto" style="color:#9ca3af;"></i>
+        </div>
+        <div class="collapse" id="optionalSensors">
+          <div style="padding:20px; border-top:1px solid #f0f2f5;">
+            <div class="row g-3">
+
+              <div class="col-md-6">
+                <label class="form-label">{{ form.acoustic_db.label }}</label>
+                <div class="input-group">
+                  {{ form.acoustic_db }}
+                  <span class="input-group-text" style="font-size:.82rem; color:#6b7280;">dB</span>
+                </div>
+                <div class="form-text">{{ form.acoustic_db.help_text }}</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">{{ form.moisture_pct.label }}</label>
+                <div class="input-group">
+                  {{ form.moisture_pct }}
+                  <span class="input-group-text" style="font-size:.82rem; color:#6b7280;">%</span>
+                </div>
+                <div class="form-text">{{ form.moisture_pct.help_text }}</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit row -->
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn-pg-primary btn flex-grow-1 py-2" id="sensorSubmitBtn">
+          <i class="bi bi-send me-2"></i> Submit Sensor Reading
+        </button>
+        <a href="{% url 'detection:history' %}" class="btn py-2"
+           style="background:#f1f5f9; color:#374151; border-radius:7px; font-weight:500; font-size:.9rem; border:none; padding:9px 20px;">
+          Cancel
+        </a>
+      </div>
+
+    </form>
+
+    <!-- Transformer model info box -->
+    <div class="card mt-4" style="background:#f8f9fb;">
+      <div style="padding:16px 20px;">
+        <h6 style="font-size:.82rem; text-transform:uppercase; letter-spacing:.5px; color:#6b7280; margin-bottom:10px;">
+          <i class="bi bi-cpu me-1"></i> About the Transformer Model
+        </h6>
+        <ul style="margin:0; padding-left:18px; font-size:.83rem; color:#6b7280; line-height:2.0;">
+          <li>Processes multi-variate time-series sensor data for anomaly detection</li>
+          <li>Inputs: pressure, flow rate, temperature, vibration, acoustic, moisture</li>
+          <li>Output: <strong>NORMAL</strong>, <strong>WARNING</strong>, or <strong>LEAK</strong> with confidence score</li>
+          <li>Will be integrated via <code>services/transformer_service.py</code> – no frontend changes needed</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Set datetime-local to now as default
+const dtInput = document.getElementById('id_reading_timestamp');
+if (dtInput && !dtInput.value) {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 16);
+  dtInput.value = local;
+}
+
+document.getElementById('sensorForm').addEventListener('submit', () => {
+  document.getElementById('sensorSubmitBtn').disabled = true;
+  document.getElementById('sensorSubmitBtn').innerHTML =
+    '<span class="spinner-border spinner-border-sm me-2"></span>Submitting…';
+});
+</script>
+{% endblock %}

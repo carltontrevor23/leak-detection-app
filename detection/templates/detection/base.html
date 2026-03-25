@@ -1,0 +1,39 @@
+<!-- detection/templates/detection/base.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Pipeline Leak Detector{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+  <style>
+    body        { background: #f8f9fa; }
+    .navbar     { background: #1e3a5f !important; }
+    .card       { border: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .badge-leak { background: #dc3545; }
+    .badge-safe { background: #198754; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark px-4 py-3">
+    <a class="navbar-brand fw-bold" href="{% url 'detection:upload' %}">
+      Pipeline Leak Detector
+    </a>
+    <a href="{% url 'detection:history' %}" class="text-white">History</a>
+  </nav>
+ 
+  <div class="container py-5">
+    {% if messages %}
+      {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags }}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </div>
+ 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/
+bootstrap.bundle.min.js"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

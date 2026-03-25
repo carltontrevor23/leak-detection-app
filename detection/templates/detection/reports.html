@@ -1,0 +1,186 @@
+{% extends 'detection/base.html' %}
+{% block title %}Reports – PipeGuard{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+<!-- Summary row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="stat-card stat-navy">
+      <div class="stat-value">{{ total_inspections }}</div>
+      <div class="stat-label">Total Image Inspections</div>
+      <i class="bi bi-camera stat-icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card stat-amber">
+      <div class="stat-value">{{ total_leaks }}</div>
+      <div class="stat-label">Leak Events Detected</div>
+      <i class="bi bi-exclamation-triangle stat-icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card stat-slate">
+      <div class="stat-value">{{ total_sensors }}</div>
+      <div class="stat-label">Sensor Readings Logged</div>
+      <i class="bi bi-graph-up stat-icon"></i>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+  <!-- 30-day activity chart -->
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#eff6ff; color:#1a5276;"><i class="bi bi-bar-chart"></i></div>
+        <div>
+          <h6>Daily Activity – Last 30 Days</h6>
+          <div style="font-size:.75rem; color:#9ca3af;">Inspections vs. leak events</div>
+        </div>
+      </div>
+      <div style="padding:16px 20px;">
+        <canvas id="dailyChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top detected labels -->
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#fef2f2; color:#991b1b;"><i class="bi bi-tag"></i></div>
+        <div>
+          <h6>Top Detected Labels</h6>
+          <div style="font-size:.75rem; color:#9ca3af;">YOLOv8 class frequencies</div>
+        </div>
+      </div>
+      <div style="padding:16px 20px;">
+        {% if label_counts %}
+          {% for label, count in label_counts %}
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <span style="font-size:.82rem; color:#374151; min-width:90px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ label }}</span>
+            <div style="flex:1; height:8px; background:#f0f2f5; border-radius:4px; overflow:hidden;">
+              <div style="height:100%; width:{% widthratio count label_counts.0.1 100 %}%; background:#1a5276; border-radius:4px;"></div>
+            </div>
+            <span style="font-size:.82rem; font-weight:700; color:#374151; min-width:24px; text-align:right;">{{ count }}</span>
+          </div>
+          {% endfor %}
+        {% else %}
+        <div style="text-align:center; color:#9ca3af; padding:24px 0; font-size:.875rem;">
+          No detection data yet.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Detailed data table (last 30 days) -->
+<div class="card">
+  <div class="card-header-pg">
+    <div class="card-icon" style="background:#f8f9fb; color:#374151;"><i class="bi bi-table"></i></div>
+    <h6>Daily Inspection Log (Last 30 Days)</h6>
+    <span style="margin-left:auto; font-size:.78rem; color:#9ca3af;">Newest first</span>
+  </div>
+
+  {% if daily_data %}
+  <div style="overflow-x:auto;">
+    <table class="table table-pg mb-0">
+      <thead>
+        <tr>
+          <th style="padding-left:20px;">Date</th>
+          <th>Total Inspections</th>
+          <th>Leak Events</th>
+          <th>Clear</th>
+          <th>Leak Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in daily_data reversed %}
+        <tr>
+          <td style="padding-left:20px; font-size:.875rem;">{{ row.day|date:"M d, Y" }}</td>
+          <td style="font-size:.875rem;">{{ row.total }}</td>
+          <td>
+            {% if row.leaks %}
+            <span style="color:#dc3545; font-weight:600; font-size:.875rem;">{{ row.leaks }}</span>
+            {% else %}
+            <span style="color:#9ca3af; font-size:.875rem;">0</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.875rem;">{{ row.total|add:"-"|add:row.leaks }}</td>
+          <td>
+            {% if row.total %}
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="width:60px; height:6px; background:#f0f2f5; border-radius:3px; overflow:hidden;">
+                <div style="height:100%; width:{% widthratio row.leaks row.total 100 %}%; background:#dc3545; border-radius:3px;"></div>
+              </div>
+              <span style="font-size:.78rem; color:#6b7280;">{% widthratio row.leaks row.total 100 %}%</span>
+            </div>
+            {% else %}
+            <span style="color:#9ca3af; font-size:.78rem;">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:40px; text-align:center; color:#9ca3af;">
+    <i class="bi bi-bar-chart" style="font-size:2.2rem; display:block; margin-bottom:10px;"></i>
+    No data for the last 30 days.
+    <a href="{% url 'detection:upload' %}" style="color:#2980b9;">Start running detections.</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const days   = [{% for d in daily_data %}"{{ d.day|date:'M d' }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const totals = [{% for d in daily_data %}{{ d.total }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const leaks  = [{% for d in daily_data %}{{ d.leaks }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(document.getElementById('dailyChart'), {
+  type: 'bar',
+  data: {
+    labels: days,
+    datasets: [
+      {
+        label: 'Clear',
+        data: totals.map((t, i) => t - leaks[i]),
+        backgroundColor: 'rgba(39,174,96,.7)',
+        borderRadius: 4,
+        borderSkipped: false,
+      },
+      {
+        label: 'Leak Detected',
+        data: leaks,
+        backgroundColor: 'rgba(220,53,69,.8)',
+        borderRadius: 4,
+        borderSkipped: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'top', labels: { font: { size: 11 } } },
+    },
+    scales: {
+      x: { stacked: true, ticks: { font: { size: 10 } }, grid: { display: false } },
+      y: { stacked: true, beginAtZero: true, ticks: { precision: 0, font: { size: 11 } }, grid: { color: '#f0f2f5' } },
+    }
+  }
+});
+</script>
+{% endblock %}

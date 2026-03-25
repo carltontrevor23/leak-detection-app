@@ -1,0 +1,186 @@
+{% extends 'detection/base.html' %}
+{% block title %}Image Detection - PipeGuard{% endblock %}
+{% block page_title %}Image Detection (YOLOv8){% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+
+    <div class="section-header mb-4">
+      <div style="width:44px; height:44px; background:#eff6ff; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#1a5276; font-size:1.3rem;">
+        <i class="bi bi-camera"></i>
+      </div>
+      <div>
+        <h4>Upload Pipeline Image</h4>
+        <div class="section-sub">Run YOLOv8 object detection to identify potential leaks</div>
+      </div>
+    </div>
+
+    <div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+      <i class="bi bi-cpu"></i>
+      <div>
+        <strong>YOLOv8 Model Active</strong> - Inference typically takes 200-800 ms depending on image size.
+        Results are saved to history automatically.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#f0fdf4; color:#166534;"><i class="bi bi-upload"></i></div>
+        <h6>Select Image File</h6>
+      </div>
+      <div style="padding: 24px;">
+        <form method="post" enctype="multipart/form-data" id="uploadForm">
+          {% csrf_token %}
+
+          <div id="dropZone" style="
+               border: 2px dashed #d1d5db;
+               border-radius: 10px;
+               padding: 36px 20px;
+               text-align: center;
+               margin-bottom: 20px;
+               cursor: pointer;
+               transition: border-color .2s, background .2s;
+               ">
+            <i class="bi bi-cloud-upload" style="font-size: 2.4rem; color:#9ca3af; display:block; margin-bottom:10px;"></i>
+            <p style="margin:0; font-weight:600; color:#374151;">Drop image here or <span style="color:#2980b9;">browse</span></p>
+            <p style="margin:4px 0 0; font-size:.8rem; color:#9ca3af;">JPEG, PNG, WebP - Max 10 MB</p>
+            <div id="previewWrap" style="display:none; margin-top:16px;">
+              <img id="imgPreview" style="max-width:100%; max-height:220px; border-radius:8px; border:1px solid #e4e8ed;" alt="Preview">
+              <p id="previewName" style="font-size:.8rem; color:#6b7280; margin-top:6px;"></p>
+            </div>
+          </div>
+
+          <div class="mb-3" id="fileInputWrap">
+            <label for="id_image" class="form-label">{{ form.image.label }}</label>
+            {{ form.image }}
+            <div class="form-text">{{ form.image.help_text }}</div>
+          </div>
+          {% if form.image.errors %}
+          <div class="text-danger mb-3" style="font-size:.85rem;">{{ form.image.errors }}</div>
+          {% endif %}
+
+          <div class="mb-4">
+            <label class="form-label">{{ form.confidence_threshold.label }}</label>
+            <div class="d-flex align-items-center gap-3">
+              <input type="range" id="confRange" min="0.10" max="1.00" step="0.05" value="0.25"
+                     style="flex:1;"
+                     oninput="document.getElementById('confDisplay').textContent=parseFloat(this.value).toFixed(2); document.getElementById('id_confidence_threshold').value=this.value;">
+              <span id="confDisplay" style="font-weight:700; color:#1a5276; min-width:36px;">0.25</span>
+            </div>
+            {{ form.confidence_threshold }}
+            <div class="form-text">{{ form.confidence_threshold.help_text }}</div>
+          </div>
+
+          <button type="submit" class="btn-pg-primary btn w-100 py-2" id="submitBtn">
+            <i class="bi bi-play-circle me-2"></i> Run Detection
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div id="loadingCard" class="card mt-3" style="display:none;">
+      <div style="padding:28px; text-align:center;">
+        <div class="spinner-border" style="color:#1a5276; width:2.5rem; height:2.5rem;" role="status"></div>
+        <p style="margin-top:14px; font-weight:600; color:#374151;">Running YOLOv8 inference...</p>
+        <p style="font-size:.82rem; color:#9ca3af;">This may take a few seconds</p>
+      </div>
+    </div>
+
+    <div class="card mt-3" style="background:#f8f9fb;">
+      <div style="padding:16px 20px;">
+        <h6 style="font-size:.82rem; text-transform:uppercase; letter-spacing:.5px; color:#6b7280; margin-bottom:10px;">
+          <i class="bi bi-lightbulb me-1"></i> Tips for best results
+        </h6>
+        <ul style="margin:0; padding-left:18px; font-size:.83rem; color:#6b7280; line-height:1.9;">
+          <li>Use high-resolution images (640 x 640 px or higher)</li>
+          <li>Ensure adequate lighting; avoid heavy shadows</li>
+          <li>Lower the confidence threshold if detections are missed</li>
+          <li>Raise it to reduce false positives in complex scenes</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const realInput = document.getElementById('id_image');
+const dropZone = document.getElementById('dropZone');
+const preview = document.getElementById('imgPreview');
+const previewWrap = document.getElementById('previewWrap');
+const previewName = document.getElementById('previewName');
+const fileInputWrap = document.getElementById('fileInputWrap');
+const confidenceInput = document.getElementById('id_confidence_threshold');
+const uploadForm = document.getElementById('uploadForm');
+const submitBtn = document.getElementById('submitBtn');
+const loadingCard = document.getElementById('loadingCard');
+
+if (fileInputWrap) {
+  fileInputWrap.style.display = 'none';
+}
+
+if (confidenceInput) {
+  confidenceInput.style.display = 'none';
+}
+
+dropZone.addEventListener('click', () => realInput.click());
+dropZone.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  dropZone.style.borderColor = '#2980b9';
+  dropZone.style.background = '#eff6ff';
+});
+dropZone.addEventListener('dragleave', () => {
+  dropZone.style.borderColor = '#d1d5db';
+  dropZone.style.background = '';
+});
+dropZone.addEventListener('drop', (event) => {
+  event.preventDefault();
+  dropZone.style.borderColor = '#d1d5db';
+  dropZone.style.background = '';
+
+  if (!event.dataTransfer.files.length) {
+    return;
+  }
+
+  const dt = new DataTransfer();
+  dt.items.add(event.dataTransfer.files[0]);
+  realInput.files = dt.files;
+  showPreview(event.dataTransfer.files[0]);
+});
+
+realInput.addEventListener('change', () => {
+  if (realInput.files[0]) {
+    showPreview(realInput.files[0]);
+  }
+});
+
+function showPreview(file) {
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    preview.src = event.target.result;
+  };
+  reader.readAsDataURL(file);
+  previewWrap.style.display = 'block';
+  previewName.textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+  dropZone.style.borderColor = '#27ae60';
+  dropZone.style.background = '#f0fdf4';
+}
+
+uploadForm.addEventListener('submit', (event) => {
+  if (!realInput.files.length) {
+    event.preventDefault();
+    dropZone.style.borderColor = '#dc3545';
+    dropZone.style.background = '#fff5f5';
+    return;
+  }
+
+  submitBtn.disabled = true;
+  loadingCard.style.display = 'block';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends 'detection/base.html' %}
+{% block title %}Detection History – PipeGuard{% endblock %}
+{% block page_title %}Detection History{% endblock %}
+
+{% block content %}
+
+<!-- Header + filter controls -->
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+  <div>
+    <h4 style="margin:0; font-weight:700;">History</h4>
+    <div style="font-size:.82rem; color:#9ca3af; margin-top:2px;">All past inspections and sensor readings</div>
+  </div>
+
+  <div class="ms-auto d-flex gap-2 flex-wrap">
+    <!-- Type tabs -->
+    <div class="btn-group btn-group-sm" role="group">
+      <a href="?type=all&result={{ filter_result }}"
+         class="btn {% if filter_type == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+         style="font-size:.82rem;">All</a>
+      <a href="?type=image&result={{ filter_result }}"
+         class="btn {% if filter_type == 'image' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+         style="font-size:.82rem;">Images</a>
+      <a href="?type=sensor&result={{ filter_result }}"
+         class="btn {% if filter_type == 'sensor' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+         style="font-size:.82rem;">Sensors</a>
+    </div>
+    <!-- Result filter -->
+    <div class="btn-group btn-group-sm" role="group">
+      <a href="?type={{ filter_type }}&result="
+         class="btn {% if filter_result == '' %}btn-dark{% else %}btn-outline-secondary{% endif %}"
+         style="font-size:.82rem;">All</a>
+      <a href="?type={{ filter_type }}&result=leak"
+         class="btn {% if filter_result == 'leak' %}btn-danger{% else %}btn-outline-secondary{% endif %}"
+         style="font-size:.82rem;">Leaks</a>
+      <a href="?type={{ filter_type }}&result=safe"
+         class="btn {% if filter_result == 'safe' %}btn-success{% else %}btn-outline-secondary{% endif %}"
+         style="font-size:.82rem;">Clear</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Image Inspections ──────────────────────────────────────────────────── -->
+{% if filter_type != 'sensor' %}
+<div class="card mb-4">
+  <div class="card-header-pg">
+    <div class="card-icon" style="background:#eff6ff; color:#1a5276;"><i class="bi bi-camera"></i></div>
+    <div>
+      <h6>Image Inspections (YOLOv8)</h6>
+      <div style="font-size:.75rem; color:#9ca3af;">{{ inspections|length }} record(s) shown</div>
+    </div>
+    <a href="{% url 'detection:upload' %}" class="btn btn-sm ms-auto btn-pg-amber">
+      <i class="bi bi-plus me-1"></i> New
+    </a>
+  </div>
+
+  {% if inspections %}
+  <div style="overflow-x:auto;">
+    <table class="table table-pg mb-0">
+      <thead>
+        <tr>
+          <th style="padding-left:20px; width:56px;">Thumbnail</th>
+          <th>File</th>
+          <th>Status</th>
+          <th>Detections</th>
+          <th>Analysed</th>
+          <th style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for insp in inspections %}
+        <tr>
+          <td style="padding-left:20px; padding-top:8px; padding-bottom:8px;">
+            {% if insp.result_image %}
+            <img src="{{ insp.result_image.url }}"
+                 style="width:48px; height:48px; object-fit:cover; border-radius:6px; border:1px solid #e4e8ed;"
+                 alt="Result thumbnail">
+            {% elif insp.uploaded_image %}
+            <img src="{{ insp.uploaded_image.url }}"
+                 style="width:48px; height:48px; object-fit:cover; border-radius:6px; border:1px solid #e4e8ed;"
+                 alt="Upload thumbnail">
+            {% else %}
+            <div style="width:48px; height:48px; background:#f0f2f5; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#9ca3af;">
+              <i class="bi bi-image"></i>
+            </div>
+            {% endif %}
+          </td>
+          <td style="font-size:.875rem; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle;">
+            {{ insp.original_filename }}
+          </td>
+          <td style="vertical-align:middle;">
+            <span class="badge {% if insp.detection_count > 0 %}badge-leak{% else %}badge-safe{% endif %}"
+                  style="font-size:.72rem; padding:4px 9px; border-radius:20px;">
+              {% if insp.detection_count > 0 %}⚠ Leak{% else %}✓ Clear{% endif %}
+            </span>
+          </td>
+          <td style="font-size:.875rem; vertical-align:middle;">{{ insp.detection_count }}</td>
+          <td style="font-size:.78rem; color:#9ca3af; vertical-align:middle;">
+            {{ insp.created_at|date:"M d, Y" }}<br>
+            <span style="color:#c4c9d4;">{{ insp.created_at|date:"H:i" }}</span>
+          </td>
+          <td style="vertical-align:middle;">
+            <a href="{% url 'detection:result' pk=insp.pk %}"
+               class="btn btn-sm" style="background:#eff6ff; color:#1a5276; border-radius:6px; font-size:.78rem; padding:4px 10px; text-decoration:none;">
+              View
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:40px; text-align:center; color:#9ca3af;">
+    <i class="bi bi-inbox" style="font-size:2.2rem; display:block; margin-bottom:10px;"></i>
+    No image inspections found.
+    <a href="{% url 'detection:upload' %}" style="color:#2980b9;">Run the first detection.</a>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- ── Sensor Readings ───────────────────────────────────────────────────── -->
+{% if filter_type != 'image' %}
+<div class="card">
+  <div class="card-header-pg">
+    <div class="card-icon" style="background:#fff7ed; color:#d35400;"><i class="bi bi-graph-up"></i></div>
+    <div>
+      <h6>Sensor Readings (Transformer)</h6>
+      <div style="font-size:.75rem; color:#9ca3af;">{{ sensors|length }} record(s) shown</div>
+    </div>
+    <a href="{% url 'detection:sensor' %}" class="btn btn-sm ms-auto"
+       style="background:#fff7ed; color:#d35400; border-radius:6px; font-size:.82rem; padding:4px 12px; font-weight:500; border:none;">
+      <i class="bi bi-plus me-1"></i> New
+    </a>
+  </div>
+
+  {% if sensors %}
+  <div style="overflow-x:auto;">
+    <table class="table table-pg mb-0">
+      <thead>
+        <tr>
+          <th style="padding-left:20px;">ID</th>
+          <th>Pipeline</th>
+          <th>Pressure</th>
+          <th>Flow Rate</th>
+          <th>Temperature</th>
+          <th>Result</th>
+          <th>Recorded</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sensor in sensors %}
+        <tr>
+          <td style="padding-left:20px; color:#9ca3af; font-size:.82rem; vertical-align:middle;">#{{ sensor.id }}</td>
+          <td style="font-weight:600; font-size:.875rem; vertical-align:middle;">{{ sensor.pipeline_id }}</td>
+          <td style="font-size:.875rem; vertical-align:middle;">{{ sensor.pressure_bar|floatformat:1 }} bar</td>
+          <td style="font-size:.875rem; vertical-align:middle;">{{ sensor.flow_rate_m3h|floatformat:1 }} m³/h</td>
+          <td style="font-size:.875rem; vertical-align:middle;">{{ sensor.temperature_c|floatformat:1 }} °C</td>
+          <td style="vertical-align:middle;">
+            <span class="badge badge-{{ sensor.prediction_css }}"
+                  style="font-size:.72rem; padding:4px 9px; border-radius:20px;">
+              {{ sensor.prediction_result|default:"PENDING" }}
+            </span>
+          </td>
+          <td style="font-size:.78rem; color:#9ca3af; vertical-align:middle;">
+            {{ sensor.created_at|date:"M d, Y H:i" }}
+          </td>
+          <td style="vertical-align:middle;">
+            <a href="{% url 'detection:sensor_result' pk=sensor.pk %}"
+               class="btn btn-sm" style="background:#fff7ed; color:#d35400; border-radius:6px; font-size:.78rem; padding:4px 10px; text-decoration:none;">
+              View
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:40px; text-align:center; color:#9ca3af;">
+    <i class="bi bi-graph-up" style="font-size:2.2rem; display:block; margin-bottom:10px;"></i>
+    No sensor readings yet.
+    <a href="{% url 'detection:sensor' %}" style="color:#2980b9;">Submit the first reading.</a>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

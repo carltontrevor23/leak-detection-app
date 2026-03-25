@@ -1,0 +1,135 @@
+{% extends 'detection/base.html' %}
+{% block title %}Sensor Result – PipeGuard{% endblock %}
+{% block page_title %}Sensor Analysis Result{% endblock %}
+
+{% block content %}
+
+<nav aria-label="breadcrumb" style="margin-bottom:18px;">
+  <ol class="breadcrumb" style="font-size:.82rem; background:none; padding:0; margin:0;">
+    <li class="breadcrumb-item"><a href="{% url 'detection:sensor' %}" style="color:#2980b9; text-decoration:none;">Sensor Analysis</a></li>
+    <li class="breadcrumb-item active">Reading #{{ reading.id }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-7">
+
+    <!-- Result banner -->
+    {% if reading.prediction_result == 'PENDING' %}
+    <div class="alert d-flex gap-3 mb-4" style="background:#fef9c3; color:#854d0e; border-radius:10px;">
+      <i class="bi bi-hourglass-split" style="font-size:1.4rem; flex-shrink:0;"></i>
+      <div>
+        <strong>Analysis Pending</strong><br>
+        <span style="font-size:.85rem;">
+          Sensor data has been saved successfully. Results will be populated once the
+          Transformer model is deployed.
+        </span>
+      </div>
+    </div>
+    {% elif reading.prediction_result == 'LEAK' %}
+    <div class="alert alert-danger d-flex gap-3 mb-4" style="border-radius:10px;">
+      <i class="bi bi-exclamation-triangle-fill" style="font-size:1.4rem; flex-shrink:0;"></i>
+      <div>
+        <strong>⚠ Leak Predicted!</strong><br>
+        <span style="font-size:.85rem;">The Transformer model predicts a leak condition on pipeline {{ reading.pipeline_id }}. Investigate immediately.</span>
+      </div>
+    </div>
+    {% elif reading.prediction_result == 'WARNING' %}
+    <div class="alert alert-warning d-flex gap-3 mb-4" style="border-radius:10px;">
+      <i class="bi bi-exclamation-circle-fill" style="font-size:1.4rem; flex-shrink:0;"></i>
+      <div>
+        <strong>Warning Condition Detected</strong><br>
+        <span style="font-size:.85rem;">Sensor readings are outside normal range. Schedule an inspection.</span>
+      </div>
+    </div>
+    {% elif reading.prediction_result == 'NORMAL' %}
+    <div class="alert alert-success d-flex gap-3 mb-4" style="border-radius:10px;">
+      <i class="bi bi-shield-check" style="font-size:1.4rem; flex-shrink:0;"></i>
+      <div>
+        <strong>Normal Operating Conditions</strong><br>
+        <span style="font-size:.85rem;">All sensor readings are within expected parameters.</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Reading summary -->
+    <div class="card mb-3">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#eff6ff; color:#1a5276;"><i class="bi bi-tag"></i></div>
+        <h6>Asset & Result Summary</h6>
+      </div>
+      <div style="padding:16px 20px;">
+        <table style="width:100%; font-size:.875rem; border-collapse:collapse;">
+          <tr style="border-bottom:1px solid #f0f2f5;">
+            <td style="padding:7px 0; color:#6b7280; width:45%;">Reading ID</td>
+            <td style="padding:7px 0; font-weight:600;">#{{ reading.id }}</td>
+          </tr>
+          <tr style="border-bottom:1px solid #f0f2f5;">
+            <td style="padding:7px 0; color:#6b7280;">Pipeline / Asset</td>
+            <td style="padding:7px 0; font-weight:600;">{{ reading.pipeline_id }}</td>
+          </tr>
+          {% if reading.sensor_location %}
+          <tr style="border-bottom:1px solid #f0f2f5;">
+            <td style="padding:7px 0; color:#6b7280;">Location</td>
+            <td style="padding:7px 0;">{{ reading.sensor_location }}</td>
+          </tr>
+          {% endif %}
+          <tr style="border-bottom:1px solid #f0f2f5;">
+            <td style="padding:7px 0; color:#6b7280;">Reading Time</td>
+            <td style="padding:7px 0; font-size:.82rem;">{{ reading.reading_timestamp|date:"M d, Y – H:i" }}</td>
+          </tr>
+          <tr style="border-bottom:1px solid #f0f2f5;">
+            <td style="padding:7px 0; color:#6b7280;">Model Result</td>
+            <td style="padding:7px 0;">
+              <span class="badge badge-{{ reading.prediction_css }}" style="font-size:.75rem; padding:4px 10px; border-radius:20px;">
+                {{ reading.prediction_result|default:"PENDING" }}
+              </span>
+            </td>
+          </tr>
+          {% if reading.prediction_score %}
+          <tr>
+            <td style="padding:7px 0; color:#6b7280;">Confidence</td>
+            <td style="padding:7px 0; font-weight:600;">{{ reading.prediction_score|floatformat:3 }}</td>
+          </tr>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+
+    <!-- Sensor values -->
+    <div class="card mb-4">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#f0fdf4; color:#166534;"><i class="bi bi-activity"></i></div>
+        <h6>Sensor Readings Submitted</h6>
+      </div>
+      <div style="padding:16px 20px;">
+        <div class="row g-2">
+          {% include 'detection/_sensor_value.html' with label="Pressure" value=reading.pressure_bar unit="bar" %}
+          {% include 'detection/_sensor_value.html' with label="Flow Rate" value=reading.flow_rate_m3h unit="m³/h" %}
+          {% include 'detection/_sensor_value.html' with label="Temperature" value=reading.temperature_c unit="°C" %}
+          {% include 'detection/_sensor_value.html' with label="Vibration" value=reading.vibration_mm_s unit="mm/s" %}
+          {% if reading.acoustic_db %}
+          {% include 'detection/_sensor_value.html' with label="Acoustic" value=reading.acoustic_db unit="dB" %}
+          {% endif %}
+          {% if reading.moisture_pct %}
+          {% include 'detection/_sensor_value.html' with label="Moisture" value=reading.moisture_pct unit="%" %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <a href="{% url 'detection:sensor' %}" class="btn-pg-primary btn w-100">
+        <i class="bi bi-plus-circle me-2"></i> Submit Another Reading
+      </a>
+      <a href="{% url 'detection:history' %}" class="btn w-100"
+         style="background:#f1f5f9; color:#374151; border-radius:7px; font-weight:500; font-size:.9rem; border:none;">
+        <i class="bi bi-clock-history me-2"></i> View History
+      </a>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

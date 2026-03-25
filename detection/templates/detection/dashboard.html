@@ -1,0 +1,196 @@
+{% extends 'detection/base.html' %}
+{% block title %}Dashboard – PipeGuard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero stat cards ───────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card stat-navy">
+      <div class="stat-value">{{ total_inspections }}</div>
+      <div class="stat-label">Total Inspections</div>
+      <i class="bi bi-camera stat-icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card stat-amber">
+      <div class="stat-value">{{ leaks_detected }}</div>
+      <div class="stat-label">Leaks Detected</div>
+      <i class="bi bi-exclamation-triangle stat-icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card stat-green">
+      <div class="stat-value">{{ safe_inspections }}</div>
+      <div class="stat-label">Clear Inspections</div>
+      <i class="bi bi-shield-check stat-icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card stat-slate">
+      <div class="stat-value">{{ sensor_readings }}</div>
+      <div class="stat-label">Sensor Readings</div>
+      <i class="bi bi-graph-up stat-icon"></i>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main grid ─────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+
+  <!-- 7-day trend chart -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#eff6ff; color:#1a5276;"><i class="bi bi-bar-chart-line"></i></div>
+        <div>
+          <h6>Inspection Activity</h6>
+          <div style="font-size:.75rem; color:#9ca3af;">Last 7 days</div>
+        </div>
+      </div>
+      <div style="padding: 16px 20px;">
+        <canvas id="trendChart" height="90"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#fff7ed; color:#d35400;"><i class="bi bi-lightning-charge"></i></div>
+        <div><h6>Quick Actions</h6></div>
+      </div>
+      <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 10px;">
+        <a href="{% url 'detection:upload' %}" class="btn-pg-primary btn d-flex align-items-center gap-2">
+          <i class="bi bi-upload"></i> Run Image Detection (YOLOv8)
+        </a>
+        <a href="{% url 'detection:sensor' %}" class="btn d-flex align-items-center gap-2"
+           style="background:#f1f5f9; color:#334155; border-radius:7px; padding:9px 22px; font-weight:500; font-size:.9rem; border:none;">
+          <i class="bi bi-graph-up"></i> Enter Sensor Reading
+        </a>
+        <a href="{% url 'detection:history' %}" class="btn d-flex align-items-center gap-2"
+           style="background:#f1f5f9; color:#334155; border-radius:7px; padding:9px 22px; font-weight:500; font-size:.9rem; border:none;">
+          <i class="bi bi-clock-history"></i> View Detection History
+        </a>
+        <a href="{% url 'detection:reports' %}" class="btn d-flex align-items-center gap-2"
+           style="background:#f1f5f9; color:#334155; border-radius:7px; padding:9px 22px; font-weight:500; font-size:.9rem; border:none;">
+          <i class="bi bi-file-bar-graph"></i> Open Reports
+        </a>
+      </div>
+
+      <!-- Model status pills -->
+      <div style="padding: 0 20px 16px; display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="badge rounded-pill" style="background:#f0fdf4; color:#166534; font-size:.75rem; padding:5px 12px;">
+          <i class="bi bi-circle-fill" style="font-size:.45rem; vertical-align:middle;"></i>&nbsp; YOLOv8 Online
+        </span>
+        <span class="badge rounded-pill" style="background:#fef9c3; color:#854d0e; font-size:.75rem; padding:5px 12px;">
+          <i class="bi bi-circle-fill" style="font-size:.45rem; vertical-align:middle;"></i>&nbsp; Transformer Pending
+        </span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Recent activity ───────────────────────────────────────────────────── -->
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header-pg">
+        <div class="card-icon" style="background:#f0f2f5; color:#374151;"><i class="bi bi-activity"></i></div>
+        <div>
+          <h6>Recent Inspections</h6>
+          <div style="font-size:.75rem; color:#9ca3af;">Latest 5 records</div>
+        </div>
+        <a href="{% url 'detection:history' %}" class="btn btn-sm ms-auto"
+           style="background:#f1f5f9; color:#374151; border-radius:6px; font-size:.8rem; padding:4px 12px;">
+          View All
+        </a>
+      </div>
+      <div style="padding: 8px 0;">
+        {% if recent_inspections %}
+        <table class="table table-pg mb-0">
+          <thead>
+            <tr>
+              <th style="padding-left:20px;">ID</th>
+              <th>File</th>
+              <th>Status</th>
+              <th>Detections</th>
+              <th>Timestamp</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for insp in recent_inspections %}
+            <tr>
+              <td style="padding-left:20px; color:#9ca3af; font-size:.82rem;">#{{ insp.id }}</td>
+              <td style="font-size:.875rem; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                {{ insp.original_filename }}
+              </td>
+              <td>
+                <span class="badge {% if insp.detection_count > 0 %}badge-leak{% else %}badge-safe{% endif %}" style="font-size:.72rem; padding:4px 9px; border-radius:30px;">
+                  {% if insp.detection_count > 0 %}⚠ Leak Detected{% else %}✓ Clear{% endif %}
+                </span>
+              </td>
+              <td style="font-size:.875rem;">{{ insp.detection_count }}</td>
+              <td style="font-size:.78rem; color:#9ca3af;">{{ insp.created_at|date:"M d, Y H:i" }}</td>
+              <td>
+                <a href="{% url 'detection:result' pk=insp.pk %}" style="font-size:.8rem; color:#2980b9; text-decoration:none;">
+                  View <i class="bi bi-arrow-right"></i>
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="padding: 32px; text-align:center; color:#9ca3af;">
+          <i class="bi bi-inbox" style="font-size:2rem; display:block; margin-bottom:8px;"></i>
+          No inspections yet. <a href="{% url 'detection:upload' %}">Run your first detection</a>.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const labels  = [{% for t in trend %}"{{ t.label }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const counts  = [{% for t in trend %}{{ t.count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(document.getElementById('trendChart'), {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Inspections',
+      data: counts,
+      backgroundColor: 'rgba(26,82,118,.75)',
+      borderRadius: 5,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { precision: 0, font: { size: 11 } },
+        grid: { color: '#f0f2f5' },
+      },
+      x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+    }
+  }
+});
+</script>
+{% endblock %}
